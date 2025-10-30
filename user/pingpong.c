@@ -17,9 +17,10 @@ int main(int argc, char *argv[]){
     }
     if(pid == 0){
         //子プロセス
+        // p[0]: read, p[1]: write
         close(PtoC[1]);
         close(CtoP[0]);
-        if(read(PtoC[0], buf, 1) <= 0){
+        if(read(PtoC[0], buf, 1) > 0){
             fprintf(2, "%d: received ping\n", getpid());
             write(CtoP[1], buf, 1); 
         }
@@ -34,7 +35,7 @@ int main(int argc, char *argv[]){
         close(CtoP[1]);
         buf[0] = 'p';
         write(PtoC[1], buf, 1);
-        if(read(CtoP[0], buf, 1) <= 0){
+        if(read(CtoP[0], buf, 1) > 0){
             fprintf(2, "%d: received pong\n", getpid());
         }
         close(PtoC[1]);

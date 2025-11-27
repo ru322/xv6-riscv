@@ -114,3 +114,20 @@ sys_mygetpid(void)
 {
   return myproc()->pid;  
 }
+
+uint64
+sys_changepointer(void)
+{
+  uint64 newval = 256;
+  uint64 p;
+  argaddr(0, &p);
+// Copy from kernel to user.
+// Copy len bytes from src to virtual address dstva in a given page table.
+// Return 0 on success, -1 on error.
+// int
+// copyout(pagetable_t pagetable, uint64 dstva, char *src, uint64 len)
+
+  if(copyout(myproc()->pagetable, p, (char *)&newval, sizeof(newval)))
+    return -1;
+  return 0;
+}

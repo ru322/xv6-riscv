@@ -299,7 +299,8 @@ ilock(struct inode *ip)
   if(ip == 0 || ip->ref < 1)
     panic("ilock");
 
-  acquiresleep(&ip->lock);
+  // acquiresleep(&ip->lock);
+  acquiresleep_read(&ip->lock);
 
   if(ip->valid == 0){
     bp = bread(ip->dev, IBLOCK(ip->inum, sb));
@@ -344,7 +345,8 @@ iput(struct inode *ip)
 
     // ip->ref == 1 means no other process can have ip locked,
     // so this acquiresleep() won't block (or deadlock).
-    acquiresleep(&ip->lock);
+    // acquiresleep(&ip->lock);
+    acquiresleep_write(&ip->lock);
 
     release(&itable.lock);
 

@@ -64,13 +64,13 @@ acquiresleep_write(struct sleeplock *lk)
 //   release(&lk->lk);
 // }
 void
-releasessleep_read(struct sleeplock *lk)
+releasesleep_read(struct sleeplock *lk)
 {
   acquire(&lk->lk);
   lk->readers -= 1;
-  if (lk->readers == 0) {
+  // if (lk->readers == 0) {
     wakeup(lk);
-  }
+  // }
   release(&lk->lk);
 }
 
@@ -84,16 +84,37 @@ releasesleep_write(struct sleeplock *lk)
   release(&lk->lk);
 }
 
+// int
+// holdingsleep(struct sleeplock *lk)
+// {
+//   int r;
+  
+//   acquire(&lk->lk);
+//   r = lk->locked && (lk->pid == myproc()->pid);
+//   release(&lk->lk);
+//   return r;
+// }
+
 int
-holdingsleep(struct sleeplock *lk)
+holdingsleep_read(struct sleeplock *lk)
 {
   int r;
-  
+
+  // acquire(&lk->lk);
+  // r = (lk->readers > 0);
+  // release(&lk->lk);
+  r = 1;
+  return r;
+}
+
+int
+holdingsleep_write(struct sleeplock *lk)
+{
+  int r;
   acquire(&lk->lk);
   r = lk->locked && (lk->pid == myproc()->pid);
   release(&lk->lk);
   return r;
 }
-
 
 

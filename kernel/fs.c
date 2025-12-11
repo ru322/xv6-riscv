@@ -300,7 +300,7 @@ ilock(struct inode *ip)
     panic("ilock");
 
   // acquiresleep(&ip->lock);
-  acquiresleep_read(&ip->lock);
+  acquiresleep_write(&ip->lock);
 
   if(ip->valid == 0){
     bp = bread(ip->dev, IBLOCK(ip->inum, sb));
@@ -322,10 +322,11 @@ ilock(struct inode *ip)
 void
 iunlock(struct inode *ip)
 {
-  if(ip == 0 || !holdingsleep(&ip->lock) || ip->ref < 1)
+  if(ip == 0 || !holdingsleep_write(&ip->lock) || ip->ref < 1)
     panic("iunlock");
 
-  releasesleep(&ip->lock);
+  // releasesleep(&ip->lock);
+  releasesleep_write(&ip->lock);
 }
 
 // Drop a reference to an in-memory inode.
@@ -355,7 +356,8 @@ iput(struct inode *ip)
     iupdate(ip);
     ip->valid = 0;
 
-    releasesleep(&ip->lock);
+    // releasesleep(&ip->lock);
+    releasesleep_write(&ip->lock);
 
     acquire(&itable.lock);
   }

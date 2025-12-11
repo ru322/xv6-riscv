@@ -68,7 +68,7 @@ bget(uint dev, uint blockno)
       b->refcnt++;
       release(&bcache.lock);
       // acquiresleep(&b->lock);
-      acquiresleep_read(&b->lock);
+      acquiresleep_write(&b->lock);
       return b;
     }
   }
@@ -108,7 +108,7 @@ bread(uint dev, uint blockno)
 void
 bwrite(struct buf *b)
 {
-  if(!holdingsleep(&b->lock))
+  if(!holdingsleep_write(&b->lock))
     panic("bwrite");
   virtio_disk_rw(b, 1);
 }
@@ -118,11 +118,11 @@ bwrite(struct buf *b)
 void
 brelse(struct buf *b)
 {
-  if(!holdingsleep(&b->lock))
+  if(!holdingsleep_write(&b->lock))
     panic("brelse");
 
-  releasesleep(&b->lock);
-
+  // releasesleep(&b->lock);
+  releasesleep_write(&b->lock);
   acquire(&bcache.lock);
   b->refcnt--;
   if (b->refcnt == 0) {

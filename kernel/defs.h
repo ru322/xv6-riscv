@@ -114,9 +114,12 @@ void            push_off(void);
 void            pop_off(void);
 
 // sleeplock.c
-void            acquiresleep(struct sleeplock*);
-void            releasesleep(struct sleeplock*);
-int             holdingsleep(struct sleeplock*);
+void            acquiresleep_read(struct sleeplock*);
+void            acquiresleep_write(struct sleeplock*);
+void            releasesleep_read(struct sleeplock*);
+void            releasesleep_write(struct sleeplock*);
+int             holdingsleep_read(struct sleeplock*);
+int             holdingsleep_write(struct sleeplock*);
 void            initsleeplock(struct sleeplock*, char*);
 
 // string.c

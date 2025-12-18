@@ -74,6 +74,10 @@ class QEMU(object):
         self.outbytes.extend(buf)
         self.output = self.outbytes.decode("utf-8", "replace")
 
+    def clear_output(self):
+        self.output = ""
+        self.outbytes = bytearray()
+
     def lines(self):
         return self.output.splitlines()
 
@@ -111,6 +115,10 @@ class QEMU(object):
             ok, line = self.match(progress, exit=False)
             if ok:
                 print(line)
+
+    def wait_prompt(self, timeout=30):
+        # Wait for the xv6 shell prompt.
+        self.monitor(r'^\$ ', progress=r'^(xv6 kernel is booting|hart \d+ starting|init: starting sh)$', timeout=timeout)
 
 def crash_log():
     q = QEMU(True)
@@ -197,6 +205,17 @@ def test_usertests(test=""):
     q = QEMU(True)
     q.cmd("usertests" + opt + "\n")
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
+    q.stop()
+
+def test_grind():
+    # Run the standalone 'grind' user program and wait for the shell prompt
+    # to return. This is a stress test and can take a while.
+    q = QEMU(True)
+    q.wait_prompt(timeout=60)
+    # Don't let the already-seen prompt satisfy the post-grind wait.
+    q.clear_output()
+    q.cmd("grind\n")
+    q.monitor(r'^\$ ', progress=r'^[0-9]+', timeout=300)
     q.stop()
 
 def main():

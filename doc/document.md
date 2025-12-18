@@ -1,6 +1,8 @@
 
 # RCU実装メモ（xv6-riscv: QSBRベースの骨組み）
 
+詳細な解説（全体フロー、コード例、注意点）は [doc/rcu.md](rcu.md) を参照。
+
 この文書は、xv6-riscv に最小限の RCU（Read-Copy-Update）機構を導入するための「骨組み」を整理する。
 
 ここで扱うのは Linux のフル機能RCUではなく、xv6の性質（強いカーネルプリエンプションが少ない / CPU数が小さい）に合わせた **QSBR（Quiescent State Based Reclamation）型の簡易RCU** とする。

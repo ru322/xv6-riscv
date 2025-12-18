@@ -113,6 +113,13 @@ void            release(struct spinlock*);
 void            push_off(void);
 void            pop_off(void);
 
+// rcu.c
+void            rcu_init(void);
+void            rcu_read_lock(void);
+void            rcu_read_unlock(void);
+void            rcu_quiescent(void);
+void            synchronize_rcu(void);
+
 // sleeplock.c
 void            acquiresleep(struct sleeplock*);
 void            releasesleep(struct sleeplock*);

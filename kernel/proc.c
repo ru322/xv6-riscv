@@ -437,6 +437,9 @@ scheduler(void)
     intr_on();
     intr_off();
 
+    // QSBR-RCU: scheduler loop is a natural quiescent state.
+    rcu_quiescent();
+
     int found = 0;
     for(p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);

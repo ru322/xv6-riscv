@@ -24,6 +24,10 @@ struct cpu {
   struct context context;     // swtch() here to enter scheduler().
   int noff;                   // Depth of push_off() nesting.
   int intena;                 // Were interrupts enabled before push_off()?
+
+  // RCU (QSBR): per-CPU reader state.
+  int rcu_depth;              // read-side nesting (0 == outside)
+  uint64 rcu_epoch;           // last epoch observed at quiescent state
 };
 
 extern struct cpu cpus[NCPU];

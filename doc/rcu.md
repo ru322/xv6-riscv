@@ -44,6 +44,11 @@ xv6では、例えば `scheduler()` ループは自然な静止状態になり�
   - `0` なら区間外、`>0` なら区間内
 - `rcu_epoch` : そのCPUが最後に静止状態を報告したときに観測した epoch
 
+（補足）
+
+- `rcu_online` : そのCPU（hart）が実際に起動しているか
+  - QEMUの `-smp` が `NCPU` より少ない構成だと、起動していないCPUを永遠に待ってしまうため、`synchronize_rcu()` は `rcu_online==1` のCPUだけを待つようにしています。
+
 ---
 
 ## 3. 実装ファイルとフック箇所
@@ -170,6 +175,66 @@ xv6では、例えば `scheduler()` ループは自然な静止状態になり�
 
 - RCUは相互排他ではないため、**更新手順の排他は別途必要**になることが多い
 - RCUが提供する主な価値は **「古い版をいつ解放してよいか」**の決定
+
+### 5.3 `rcu_depth` / `rcu_epoch` の変化（図解）
+
+QSBRでは「各CPUが *read-side区間の外* にいる瞬間（静止状態）を通った」ことを、`rcu_epoch` で記録します。
+更新側（`synchronize_rcu()`）は、epochを1つ進めたあとに **全CPUがそのepoch以上を静止状態で観測した** ことを待ちます。
+
+以下は 2CPU（CPU0, CPU1）で、CPU0が更新を行い、CPU1に読者がいるケースの時系列例です。
+
+前提:
+
+- `rcu_quiescent()` は `scheduler()` ループ等から定期的に呼ばれます。
+- CPUは起動済み（`rcu_online==1`）とします。
+
+初期状態（例）:
+
+- `rcu_global_epoch = 1`
+- CPU0: `depth=0`, `epoch=1`
+- CPU1: `depth=0`, `epoch=1`
+
+時系列（例）:
+
+```
+time →
+
+CPU1 (reader)           | CPU0 (writer)                     | global / 判定
+------------------------+-----------------------------------+---------------------------
+depth=0 epoch=1         | depth=0 epoch=1                   | global=1
+
+rcu_read_lock()         |                                   |
+  depth: 0 -> 1         |                                   | 読者が入った
+
+(read-sideで参照)       |                                   |
+
+                        | 共有ポインタを new に差し替え      | (ここは更新の排他は別ロック)
+                        | synchronize_rcu():                |
+                        |   global: 1 -> 2 (target=2)       | grace period開始
+                        |   ループで各CPUの状態をチェック   |
+                        |                                   | CPU1は depth=1 なので未達
+
+rcu_read_unlock()       |                                   |
+  depth: 1 -> 0         |                                   | これだけではまだ未達
+
+(schedulerなどで)       |                                   |
+rcu_quiescent():        |                                   |
+  depth==0 なので       |                                   |
+  epoch: 1 -> 2         |                                   | “静止状態でepoch=2を観測”
+
+                        | synchronize_rcu()の再チェック      | CPU0/CPU1ともに
+                        |                                   | depth==0 かつ epoch>=2
+                        |                                   | → done, return
+
+                        | 古いオブジェクトを kfree           | 安全に解放できる
+```
+
+ポイント（誤解しやすいところ）:
+
+- `rcu_read_unlock()` した瞬間に `rcu_epoch` が自動で進むわけではありません。
+  - QSBRでは「read-sideから抜けた」だけでなく、**“静止状態を報告（`rcu_quiescent()`）してepochを観測した”**ことが必要です。
+- だから `rcu_quiescent()` を呼ぶ場所（このリポジトリでは `scheduler()`）が重要です。
+  - ここが無い/滅多に通らない/読者がsleepして抜けない、などがあると `synchronize_rcu()` が進みません。
 
 ---
 

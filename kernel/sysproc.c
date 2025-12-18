@@ -107,3 +107,18 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_rcuget(void)
+{
+  return rcudemo_get();
+}
+
+uint64
+sys_rcuset(void)
+{
+  int v;
+  argint(0, &v);
+  rcudemo_set(v);
+  return 0;
+}

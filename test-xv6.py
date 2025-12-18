@@ -218,6 +218,25 @@ def test_grind():
     q.monitor(r'^\$ ', progress=r'^[0-9]+', timeout=300)
     q.stop()
 
+def test_rcudemo():
+    # Exercise the RCU demo end-to-end via syscalls.
+    q = QEMU(True)
+    q.wait_prompt(timeout=60)
+
+    q.clear_output()
+    q.cmd("rcudemo\n")
+    q.monitor(r'^rcudemo: value [0-9]+$', progress=r'^(xv6 kernel is booting|hart \d+ starting|init: starting sh|\$ )$', timeout=30)
+
+    q.clear_output()
+    q.cmd("rcudemo 7\n")
+    q.monitor(r'^rcudemo: [0-9]+ -> 7 \(now 7\)$', progress=r'^\$ ', timeout=30)
+
+    q.clear_output()
+    q.cmd("rcudemo\n")
+    q.monitor(r'^rcudemo: value 7$', progress=r'^\$ ', timeout=30)
+
+    q.stop()
+
 def main():
     print(args)
     rex = r'%s' % args.testrex

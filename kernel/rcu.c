@@ -16,6 +16,11 @@
 static struct spinlock rcu_lock;
 static uint64 rcu_global_epoch = 1;
 
+// Some builds run QEMU with fewer harts than NCPU.
+// Track which CPUs have actually started so synchronize_rcu() doesn't wait
+// forever on offline CPUs.
+static unsigned char rcu_online[NCPU];
+
 static inline void
 rcu_mb(void)
 {
@@ -28,10 +33,28 @@ rcu_init(void)
   initlock(&rcu_lock, "rcu");
   rcu_global_epoch = 1;
 
+  for(int i = 0; i < NCPU; i++)
+    rcu_online[i] = 0;
+  rcu_online[0] = 1;
+
   for(int i = 0; i < NCPU; i++){
     cpus[i].rcu_depth = 0;
     cpus[i].rcu_epoch = rcu_global_epoch;
   }
+}
+
+void
+rcu_cpu_online(void)
+{
+  // Called once per hart after it has booted far enough that cpuid()/mycpu()
+  // work. This marks the CPU as participating in grace periods.
+  push_off();
+  int id = cpuid();
+  rcu_online[id] = 1;
+  struct cpu *c = mycpu();
+  c->rcu_depth = 0;
+  c->rcu_epoch = __atomic_load_n(&rcu_global_epoch, __ATOMIC_ACQUIRE);
+  pop_off();
 }
 
 void
@@ -88,6 +111,8 @@ synchronize_rcu(void)
   for(;;){
     int done = 1;
     for(int i = 0; i < NCPU; i++){
+      if(!__atomic_load_n(&rcu_online[i], __ATOMIC_ACQUIRE))
+        continue;
       int depth = __atomic_load_n(&cpus[i].rcu_depth, __ATOMIC_ACQUIRE);
       uint64 seen = __atomic_load_n(&cpus[i].rcu_epoch, __ATOMIC_ACQUIRE);
       if(depth != 0 || seen < target){

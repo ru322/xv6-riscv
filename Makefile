@@ -10,6 +10,7 @@ OBJS = \
   $K/kalloc.o \
   $K/spinlock.o \
 	$K/rcu.o \
+	$K/rcudemo.o \
   $K/string.o \
   $K/main.o \
   $K/vm.o \
@@ -126,6 +127,7 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 
 UPROGS=\
 	$U/_cat\
+	$U/_rcudemo\
 	$U/_echo\
 	$U/_forktest\
 	$U/_grep\

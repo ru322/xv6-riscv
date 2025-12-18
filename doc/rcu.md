@@ -250,6 +250,16 @@ TOOLPREFIX=riscv64-unknown-elf- python3 ./test-xv6.py -q usertests
 
 この構成で `ALL TESTS PASSED` を確認済みです。
 
+### rcudemo（RCUを実際に使う最小例）
+
+このリポジトリには、RCUで守るread-mostlyなグローバルポインタを使った最小デモとして `rcudemo` を追加しています。
+
+```sh
+$ rcudemo
+$ rcudemo 123
+$ rcudemo
+```
+
 ---
 
 ## 9. 次にやると理解が深まること

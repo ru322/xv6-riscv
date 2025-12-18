@@ -115,10 +115,16 @@ void            pop_off(void);
 
 // rcu.c
 void            rcu_init(void);
+void            rcu_cpu_online(void);
 void            rcu_read_lock(void);
 void            rcu_read_unlock(void);
 void            rcu_quiescent(void);
 void            synchronize_rcu(void);
+
+// rcudemo.c
+void            rcudemo_init(void);
+int             rcudemo_get(void);
+void            rcudemo_set(int);
 
 // sleeplock.c
 void            acquiresleep(struct sleeplock*);

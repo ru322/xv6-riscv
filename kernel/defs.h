@@ -121,6 +121,7 @@ int             holdingsleep(struct sleeplock*);
 void            initsleeplock(struct sleeplock*, char*);
 
 // rwlock.c
+void            initrwlock(struct rwlock*, char*);
 void            acquirewrite(struct rwlock*);
 void            releasewrite(struct rwlock*);
 void            acquireread(struct rwlock*);

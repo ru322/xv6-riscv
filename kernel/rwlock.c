@@ -3,9 +3,9 @@
 #include "defs.h"
 #include "param.h"
 #include "memlayout.h"
-#include "proc.h"
 #include "spinlock.h"
 #include "sleeplock.h"
+#include "proc.h"
 #include "rwlock.h"
 
 // Reader-writer locks

@@ -6,6 +6,7 @@ struct pipe;
 struct proc;
 struct spinlock;
 struct sleeplock;
+struct rwlock;
 struct stat;
 struct superblock;
 
@@ -118,6 +119,12 @@ void            acquiresleep(struct sleeplock*);
 void            releasesleep(struct sleeplock*);
 int             holdingsleep(struct sleeplock*);
 void            initsleeplock(struct sleeplock*, char*);
+
+// rwlock.c
+void            acquirewrite(struct rwlock*);
+void            releasewrite(struct rwlock*);
+void            acquireread(struct rwlock*);
+void            releaseread(struct rwlock*);
 
 // string.c
 int             memcmp(const void*, const void*, uint);

@@ -24,6 +24,7 @@ OBJS = \
   $K/sleeplock.o \
   $K/rwlock.o \
   $K/rwlist.o \
+  $K/listbench.o \
   $K/file.o \
   $K/pipe.o \
   $K/exec.o \

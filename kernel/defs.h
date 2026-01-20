@@ -7,6 +7,7 @@ struct proc;
 struct spinlock;
 struct sleeplock;
 struct rwlock;
+struct rwlist;
 struct stat;
 struct superblock;
 
@@ -126,6 +127,17 @@ void            acquirewrite(struct rwlock*);
 void            releasewrite(struct rwlock*);
 void            acquireread(struct rwlock*);
 void            releaseread(struct rwlock*);
+
+// rwlist.c
+void            rwlist_init(struct rwlist*, char*);
+int             rwlist_insert(struct rwlist*, int, int);
+int             rwlist_lookup(struct rwlist*, int);
+int             rwlist_contains(struct rwlist*, int);
+int             rwlist_count(struct rwlist*);
+int             rwlist_remove(struct rwlist*, int);
+int             rwlist_update(struct rwlist*, int, int);
+void            rwlist_clear(struct rwlist*);
+void            rwlist_print(struct rwlist*);
 
 // string.c
 int             memcmp(const void*, const void*, uint);

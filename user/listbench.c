@@ -8,13 +8,9 @@ main(int argc, char *argv[])
   printf("Starting RWList benchmark...\n");
   
   // システムコールを呼び出してカーネル内でリストテストを実行
-  int result = listtest();
+  int result = listbench(0, 10000000); // 操作0（挿入）、10000要素
   
-  if(result == 0) {
-    printf("RWList benchmark completed successfully!\n");
-  } else {
-    printf("RWList benchmark failed with error: %d\n", result);
-  }
+  printf("%d", result);
   
   exit(0);
 }

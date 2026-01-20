@@ -7,19 +7,7 @@
 #include "sleeplock.h"
 #include "proc.h"
 #include "rwlock.h"
-
-// リストノード構造体
-struct listnode {
-  int key;
-  int value;
-  struct listnode *next;
-};
-
-// Reader-Writer Lockで保護されたリスト構造体
-struct rwlist {
-  struct listnode *head;
-  struct rwlock lock;
-};
+#include "rwlist.h"
 
 // リストの初期化
 void
@@ -212,84 +200,84 @@ rwlist_print(struct rwlist *list)
 }
 
 // グローバルテスト用リスト
-static struct rwlist testlist;
-static int testlist_initialized = 0;
+// static struct rwlist testlist;
+// static int testlist_initialized = 0;
 
 // sys_listtest - リスト操作のテストを実行するシステムコール
-uint64
-sys_listtest(void)
-{
-  int i, val, count;
+// uint64
+// sys_listtest(void)
+// {
+//   int i, val, count;
   
-  // 初期化（初回のみ）
-  if(!testlist_initialized) {
-    rwlist_init(&testlist, "testlist");
-    testlist_initialized = 1;
-  }
+//   // 初期化（初回のみ）
+//   if(!testlist_initialized) {
+//     rwlist_init(&testlist, "testlist");
+//     testlist_initialized = 1;
+//   }
   
-  printf("\n=== RWList Test Start ===\n");
+//   printf("\n=== RWList Test Start ===\n");
   
-  // テスト1: 要素の挿入
-  printf("\n[Test 1] Inserting elements...\n");
-  for(i = 0; i < 5; i++) {
-    if(rwlist_insert(&testlist, i, i * 100) == 0) {
-      printf("  Inserted key=%d, value=%d\n", i, i * 100);
-    } else {
-      printf("  Failed to insert key=%d\n", i);
-    }
-  }
-  rwlist_print(&testlist);
+//   // テスト1: 要素の挿入
+//   printf("\n[Test 1] Inserting elements...\n");
+//   for(i = 0; i < 5; i++) {
+//     if(rwlist_insert(&testlist, i, i * 100) == 0) {
+//       printf("  Inserted key=%d, value=%d\n", i, i * 100);
+//     } else {
+//       printf("  Failed to insert key=%d\n", i);
+//     }
+//   }
+//   rwlist_print(&testlist);
   
-  // テスト2: 要素数の確認
-  printf("\n[Test 2] Counting elements...\n");
-  count = rwlist_count(&testlist);
-  printf("  List count: %d\n", count);
+//   // テスト2: 要素数の確認
+//   printf("\n[Test 2] Counting elements...\n");
+//   count = rwlist_count(&testlist);
+//   printf("  List count: %d\n", count);
   
-  // テスト3: 要素の検索
-  printf("\n[Test 3] Looking up elements...\n");
-  for(i = 0; i < 7; i++) {
-    val = rwlist_lookup(&testlist, i);
-    if(val >= 0) {
-      printf("  Found key=%d, value=%d\n", i, val);
-    } else {
-      printf("  Key=%d not found\n", i);
-    }
-  }
+//   // テスト3: 要素の検索
+//   printf("\n[Test 3] Looking up elements...\n");
+//   for(i = 0; i < 7; i++) {
+//     val = rwlist_lookup(&testlist, i);
+//     if(val >= 0) {
+//       printf("  Found key=%d, value=%d\n", i, val);
+//     } else {
+//       printf("  Key=%d not found\n", i);
+//     }
+//   }
   
-  // テスト4: 要素の存在確認
-  printf("\n[Test 4] Contains check...\n");
-  printf("  Contains key=2: %s\n", rwlist_contains(&testlist, 2) ? "yes" : "no");
-  printf("  Contains key=10: %s\n", rwlist_contains(&testlist, 10) ? "yes" : "no");
+//   // テスト4: 要素の存在確認
+//   printf("\n[Test 4] Contains check...\n");
+//   printf("  Contains key=2: %s\n", rwlist_contains(&testlist, 2) ? "yes" : "no");
+//   printf("  Contains key=10: %s\n", rwlist_contains(&testlist, 10) ? "yes" : "no");
   
-  // テスト5: 要素の更新
-  printf("\n[Test 5] Updating elements...\n");
-  if(rwlist_update(&testlist, 2, 999) == 0) {
-    printf("  Updated key=2 to value=999\n");
-  }
-  val = rwlist_lookup(&testlist, 2);
-  printf("  Lookup key=2: value=%d\n", val);
-  rwlist_print(&testlist);
+//   // テスト5: 要素の更新
+//   printf("\n[Test 5] Updating elements...\n");
+//   if(rwlist_update(&testlist, 2, 999) == 0) {
+//     printf("  Updated key=2 to value=999\n");
+//   }
+//   val = rwlist_lookup(&testlist, 2);
+//   printf("  Lookup key=2: value=%d\n", val);
+//   rwlist_print(&testlist);
   
-  // テスト6: 要素の削除
-  printf("\n[Test 6] Removing elements...\n");
-  val = rwlist_remove(&testlist, 1);
-  if(val >= 0) {
-    printf("  Removed key=1, had value=%d\n", val);
-  }
-  val = rwlist_remove(&testlist, 10);
-  if(val < 0) {
-    printf("  Key=10 not found for removal\n");
-  }
-  rwlist_print(&testlist);
+//   // テスト6: 要素の削除
+//   printf("\n[Test 6] Removing elements...\n");
+//   val = rwlist_remove(&testlist, 1);
+//   if(val >= 0) {
+//     printf("  Removed key=1, had value=%d\n", val);
+//   }
+//   val = rwlist_remove(&testlist, 10);
+//   if(val < 0) {
+//     printf("  Key=10 not found for removal\n");
+//   }
+//   rwlist_print(&testlist);
   
-  // テスト7: リストのクリア
-  printf("\n[Test 7] Clearing list...\n");
-  rwlist_clear(&testlist);
-  count = rwlist_count(&testlist);
-  printf("  List count after clear: %d\n", count);
-  rwlist_print(&testlist);
+//   // テスト7: リストのクリア
+//   printf("\n[Test 7] Clearing list...\n");
+//   rwlist_clear(&testlist);
+//   count = rwlist_count(&testlist);
+//   printf("  List count after clear: %d\n", count);
+//   rwlist_print(&testlist);
   
-  printf("\n=== RWList Test Complete ===\n\n");
+//   printf("\n=== RWList Test Complete ===\n\n");
   
-  return 0;
-}
+//   return 0;
+// }

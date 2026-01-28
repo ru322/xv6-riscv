@@ -37,9 +37,13 @@ rcu_write_unlock(void){
 void synchronize_rcu(void){
     int t;
     struct cpu *c;
+    uint64 curr_gp;
     __sync_synchronize();
     acquire(&rcu_gp_lock);
-    __atomic_store_n(&rcu_gp_ctr, rcu_gp_ctr + 2, __ATOMIC_RELEASE);
+    // __atomic_store_n(&rcu_gp_ctr, rcu_gp_ctr + 2, __ATOMIC_RELEASE);
+    curr_gp = __atomic_load_n(&rcu_gp_ctr, __ATOMIC_ACQUIRE);
+    curr_gp++;
+    __atomic_store_n(&rcu_gp_ctr, curr_gp, __ATOMIC_RELEASE);
     __sync_synchronize();
     for (t = 0; t < NCPU; t++){
         c = &cpus[t];

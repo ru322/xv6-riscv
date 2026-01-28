@@ -23,6 +23,7 @@ OBJS = \
   $K/log.o \
   $K/sleeplock.o \
   $K/rwlock.o \
+  $K/rcu.o \
   $K/rwlist.o \
   $K/listbench.o \
   $K/file.o \

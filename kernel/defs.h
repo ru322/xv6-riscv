@@ -1,3 +1,4 @@
+#pragma once
 struct buf;
 struct context;
 struct file;
@@ -10,7 +11,7 @@ struct rwlock;
 struct rwlist;
 struct stat;
 struct superblock;
-uint64 rcu_gp_ctr;
+extern uint64 rcu_gp_ctr;
 // bio.c
 void            binit(void);
 struct buf*     bread(uint, uint);
@@ -132,6 +133,9 @@ void            releaseread(struct rwlock*);
 void            rcu_init(void);
 void            rcu_read_lock(void);
 void            rcu_read_unlock(void);
+void            rcu_write_lock(void);
+void            rcu_write_unlock(void);
+void            synchronize_rcu(void);
 
 
 // rwlist.c

@@ -10,7 +10,7 @@ struct rwlock;
 struct rwlist;
 struct stat;
 struct superblock;
-
+uint64 rcu_gp_ctr;
 // bio.c
 void            binit(void);
 struct buf*     bread(uint, uint);
@@ -127,6 +127,12 @@ void            acquirewrite(struct rwlock*);
 void            releasewrite(struct rwlock*);
 void            acquireread(struct rwlock*);
 void            releaseread(struct rwlock*);
+
+//rcu.c
+void            rcu_init(void);
+void            rcu_read_lock(void);
+void            rcu_read_unlock(void);
+
 
 // rwlist.c
 void            rwlist_init(struct rwlist*, char*);

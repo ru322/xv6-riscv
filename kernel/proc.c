@@ -429,6 +429,7 @@ scheduler(void)
 
   c->proc = 0;
   for(;;){
+    __atomic_store_n(&c->rcu_qs_gp, __atomic_load_n(&rcu_gp_ctr, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);  
     // The most recent process to run may have had interrupts
     // turned off; enable them to avoid a deadlock if all
     // processes are waiting. Then turn them back off

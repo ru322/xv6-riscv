@@ -25,6 +25,7 @@ OBJS = \
   $K/rwlock.o \
   $K/rcu.o \
   $K/rwlist.o \
+  $K/rculist.o \
   $K/listbench.o \
   $K/file.o \
   $K/pipe.o \

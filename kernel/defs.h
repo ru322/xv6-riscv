@@ -9,6 +9,7 @@ struct spinlock;
 struct sleeplock;
 struct rwlock;
 struct rwlist;
+struct rculist;
 struct stat;
 struct superblock;
 extern uint64 rcu_gp_ctr;
@@ -148,6 +149,17 @@ int             rwlist_remove(struct rwlist*, int);
 int             rwlist_update(struct rwlist*, int, int);
 void            rwlist_clear(struct rwlist*);
 void            rwlist_print(struct rwlist*);
+
+// rculist.c
+void            rculist_init(struct rculist*, char*);
+int             rculist_insert(struct rculist*, int, int);
+int             rculist_lookup(struct rculist*, int);
+int             rculist_contains(struct rculist*, int);
+int             rculist_count(struct rculist*);
+int             rculist_remove(struct rculist*, int);
+int             rculist_update(struct rculist*, int, int);
+void            rculist_clear(struct rculist*);
+void            rculist_print(struct rculist*);
 
 // string.c
 int             memcmp(const void*, const void*, uint);

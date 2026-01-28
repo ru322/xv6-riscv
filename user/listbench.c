@@ -5,10 +5,16 @@
 int
 main(int argc, char *argv[])
 {
-  // システムコールを呼び出してカーネル内でリストテストを実行
-  int result = listbench(0, 10000000); // 操作0（挿入）、10000要素
-  
-  printf("%d", result);
-  
+  int cnt = 10000000;
+  int rwlist_result, rculist_result;
+
+  // rwlistベンチマーク (listtype=0)
+  rwlist_result = listbench(0, cnt, 0);
+  printf("rwlist insert %d elements: %d ticks\n", cnt, rwlist_result);
+
+  // rculistベンチマーク (listtype=1)
+  rculist_result = listbench(0, cnt, 1);
+  printf("rculist insert %d elements: %d ticks\n", cnt, rculist_result);
+
   exit(0);
 }

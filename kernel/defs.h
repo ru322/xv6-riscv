@@ -10,6 +10,7 @@ struct sleeplock;
 struct rwlock;
 struct rwlist;
 struct rculist;
+struct sleeplist;
 struct stat;
 struct superblock;
 extern uint64 rcu_gp_ctr;
@@ -160,6 +161,10 @@ int             rculist_remove(struct rculist*, int);
 int             rculist_update(struct rculist*, int, int);
 void            rculist_clear(struct rculist*);
 void            rculist_print(struct rculist*);
+
+// sleeplist.c
+void            sleeplist_init(struct sleeplist*, char*);
+int             sleeplist_insert(struct sleeplist*, int, int);
 
 // string.c
 int             memcmp(const void*, const void*, uint);

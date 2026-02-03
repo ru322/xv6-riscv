@@ -6,7 +6,10 @@ int
 main(int argc, char *argv[])
 {
   int cnt = 10000000;
-  int rwlist_result, rculist_result;
+  int rwlist_result, rculist_result, sleeplist_result;
+  // sleeplistベンチマーク
+  sleeplist_result = listbench(0, cnt, 2);
+  printf("sleeplist insert %d elements: %d ticks\n", cnt, sleeplist_result);
 
   // rwlistベンチマーク (listtype=0)
   rwlist_result = listbench(0, cnt, 0);

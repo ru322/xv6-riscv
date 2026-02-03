@@ -21,8 +21,8 @@ initrwlock(struct rwlock *lk, char *name){
 void
 acquireread(struct rwlock *lk){
     acquire(&lk->lk);
-    // Wait while there are writers (active or waiting)
-    while(lk->writers > 0 || lk->locked) {
+    // Wait while a writer is active
+    while(lk->locked) {
         sleep(lk, &lk->lk);
     }
     lk->readers++;
@@ -32,8 +32,8 @@ acquireread(struct rwlock *lk){
 void releaseread(struct rwlock *lk){
     acquire(&lk->lk);
     lk->readers--;
-    if(lk->readers == 0){
-        // Wake up waiting writers
+    if(lk->readers == 0 && lk->writers > 0){
+        // Wake up waiting writers only if there are any
         wakeup(lk);
     }
     release(&lk->lk);
@@ -55,7 +55,9 @@ void releasewrite(struct rwlock *lk){
     acquire(&lk->lk);
     lk->locked = 0;
     lk->writers--;
-    // Wake up all waiting readers and writers
-    wakeup(lk);
+    // Wake up waiting readers and writers only if there are any
+    if(lk->writers > 0 || lk->readers > 0){
+        wakeup(lk);
+    }
     release(&lk->lk);
 }

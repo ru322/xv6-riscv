@@ -37,12 +37,13 @@ static int sleeplist_setup_done = 0;
 static struct spinlock init_lock;
 
 // 簡易乱数生成器（線形合同法）
-static uint rand_seed = 1;
+// スレッドセーフ版：各プロセスごとに独立したseedを使用
 static uint
 simple_rand(void)
 {
-    rand_seed = rand_seed * 1103515245 + 12345;
-    return (rand_seed >> 16) & 0x7fff;
+    struct proc *p = myproc();
+    p->rand_seed = p->rand_seed * 1103515245 + 12345;
+    return (p->rand_seed >> 16) & 0x7fff;
 }
 
 // カーネル起動時に一度だけ呼ばれる初期化関数

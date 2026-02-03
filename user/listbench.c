@@ -11,14 +11,23 @@ static char *listtype_names[] = {"rwlist", "rculist", "sleeplist"};
 // 操作タイプ名
 static char *op_names[] = {"insert", "lookup", "mixed"};
 
+// RISC-Vのcycleカウンタを読み取る
+static inline uint64
+rdcycle(void)
+{
+  uint64 x;
+  asm volatile("csrr %0, cycle" : "=r" (x));
+  return x;
+}
+
 // マルチスレッドでベンチマーク実行（ユーザー空間でfork）
 // カーネルのグローバルstaticリストは全プロセスで共有される
-int
+uint64
 run_benchmark_mt(int op, int cnt, int listtype, int nthreads)
 {
   int i;
   int cnt_per_thread = cnt / nthreads;
-  int start_time = uptime();
+  uint64 start_cycle = rdcycle();
 
   // 子プロセスを生成
   for(i = 0; i < nthreads; i++) {
@@ -39,29 +48,36 @@ run_benchmark_mt(int op, int cnt, int listtype, int nthreads)
     wait(0);
   }
 
-  int end_time = uptime();
-  return end_time - start_time;
+  uint64 end_cycle = rdcycle();
+  return end_cycle - start_cycle;
 }
 
 void
 run_benchmark(int op, int cnt, int listtype, int nthreads)
 {
-  int result;
+  uint64 cycles;
   
   if(nthreads == 1) {
     // シングルスレッド
-    result = listbench(op, cnt, listtype);
+    uint64 start_cycle = rdcycle();
+    int ret = listbench(op, cnt, listtype);
+    uint64 end_cycle = rdcycle();
+    if(ret < 0) {
+      printf("Error: %s %s failed\n", listtype_names[listtype], op_names[op]);
+      return;
+    }
+    cycles = end_cycle - start_cycle;
   } else {
     // マルチスレッド（ユーザー空間でfork）
-    result = run_benchmark_mt(op, cnt, listtype, nthreads);
+    cycles = run_benchmark_mt(op, cnt, listtype, nthreads);
+    if(cycles == (uint64)-1) {
+      printf("Error: %s %s failed\n", listtype_names[listtype], op_names[op]);
+      return;
+    }
   }
 
-  if(result < 0) {
-    printf("Error: %s %s failed\n", listtype_names[listtype], op_names[op]);
-  } else {
-    printf("%s %s: cnt=%d, threads=%d, ticks=%d\n",
-           listtype_names[listtype], op_names[op], cnt, nthreads, result);
-  }
+  printf("%s %s: cnt=%d, threads=%d, cycles=%ld\n",
+         listtype_names[listtype], op_names[op], cnt, nthreads, cycles);
 }
 
 int

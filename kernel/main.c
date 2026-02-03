@@ -29,6 +29,10 @@ main()
     fileinit();      // file table
     virtio_disk_init(); // emulated hard disk
     listbenchinit();    // list benchmark initialization
+    
+    // enable user-mode access to cycle and time counters
+    w_scounteren(r_scounteren() | 3);
+    
     userinit();      // first user process
     __sync_synchronize();
     started = 1;
@@ -40,6 +44,9 @@ main()
     kvminithart();    // turn on paging
     trapinithart();   // install kernel trap vector
     plicinithart();   // ask PLIC for device interrupts
+    
+    // enable user-mode access to cycle and time counters on this hart
+    w_scounteren(r_scounteren() | 3);
   }
 
   scheduler();        

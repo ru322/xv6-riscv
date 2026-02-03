@@ -34,10 +34,9 @@ rculist_insert(struct rculist *list, int key, int value)
   // 書き込みロックを取得
   acquire(&list->lock);
   
-  // 先頭に挿入（メモリバリア付き）
+  // 先頭に挿入（アトミックストアでRELEASEセマンティクスを保証）
   node->next = list->head;
-  __sync_synchronize();  // node->nextの書き込みが先に見えるようにする
-  list->head = node;
+  __atomic_store_n(&list->head, node, __ATOMIC_RELEASE);
   
   release(&list->lock);
   return 0;
@@ -54,7 +53,7 @@ rculist_lookup(struct rculist *list, int key)
   // RCU読み取りロックを取得
   rcu_read_lock();
   
-  for(node = list->head; node != 0; node = node->next) {
+  for(node = __atomic_load_n(&list->head, __ATOMIC_ACQUIRE); node != 0; node = __atomic_load_n(&node->next, __ATOMIC_ACQUIRE)) {
     if(node->key == key) {
       result = node->value;
       break;
@@ -74,7 +73,7 @@ rculist_contains(struct rculist *list, int key)
   
   rcu_read_lock();
   
-  for(node = list->head; node != 0; node = node->next) {
+  for(node = __atomic_load_n(&list->head, __ATOMIC_ACQUIRE); node != 0; node = __atomic_load_n(&node->next, __ATOMIC_ACQUIRE)) {
     if(node->key == key) {
       found = 1;
       break;
@@ -94,7 +93,7 @@ rculist_count(struct rculist *list)
   
   rcu_read_lock();
   
-  for(node = list->head; node != 0; node = node->next) {
+  for(node = __atomic_load_n(&list->head, __ATOMIC_ACQUIRE); node != 0; node = __atomic_load_n(&node->next, __ATOMIC_ACQUIRE)) {
     count++;
   }
   
@@ -117,14 +116,13 @@ rculist_remove(struct rculist *list, int key)
     if(node->key == key) {
       result = node->value;
       
-      // リストから削除（メモリバリア付き）
+      // リストから削除（アトミックストアでRELEASEセマンティクスを保証）
       if(prev == 0) {
         // 先頭の要素
-        list->head = node->next;
+        __atomic_store_n(&list->head, node->next, __ATOMIC_RELEASE);
       } else {
-        prev->next = node->next;
+        __atomic_store_n(&prev->next, node->next, __ATOMIC_RELEASE);
       }
-      __sync_synchronize();
       
       release(&list->lock);
       
@@ -149,7 +147,7 @@ rculist_update(struct rculist *list, int key, int newvalue)
   
   acquire(&list->lock);
   
-  for(node = list->head; node != 0; node = node->next) {
+  for(node = __atomic_load_n(&list->head, __ATOMIC_ACQUIRE); node != 0; node = __atomic_load_n(&node->next, __ATOMIC_ACQUIRE)) {
     if(node->key == key) {
       node->value = newvalue;
       result = 0;
@@ -170,8 +168,7 @@ rculist_clear(struct rculist *list)
   acquire(&list->lock);
   
   node = list->head;
-  list->head = 0;
-  __sync_synchronize();
+  __atomic_store_n(&list->head, 0, __ATOMIC_RELEASE);
   
   release(&list->lock);
   
@@ -194,7 +191,7 @@ rculist_print(struct rculist *list)
   rcu_read_lock();
   
   printf("rculist: [");
-  for(node = list->head; node != 0; node = node->next) {
+  for(node = __atomic_load_n(&list->head, __ATOMIC_ACQUIRE); node != 0; node = __atomic_load_n(&node->next, __ATOMIC_ACQUIRE)) {
     printf("(%d:%d)", node->key, node->value);
     if(node->next != 0)
       printf(" -> ");

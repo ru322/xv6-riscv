@@ -139,6 +139,10 @@ void            rcu_write_lock(void);
 void            rcu_write_unlock(void);
 void            synchronize_rcu(void);
 
+// RCU pointer macros for safe concurrent access
+#define rcu_assign_pointer(p, v) __atomic_store_n(&(p), (v), __ATOMIC_RELEASE)
+#define rcu_dereference(p) __atomic_load_n(&(p), __ATOMIC_ACQUIRE)
+
 
 // rwlist.c
 void            rwlist_init(struct rwlist*, char*);

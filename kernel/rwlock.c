@@ -11,34 +11,51 @@
 // Reader-writer locks
 void
 initrwlock(struct rwlock *lk, char *name){
-    initlock(&lk->r, "rw lock r");
-    initlock(&lk->g, "rw lock g");
+    initlock(&lk->lk, "rwlock");
     lk->name = name;
     lk->locked = 0;
+    lk->readers = 0;
+    lk->writers = 0;
 }
 
 void
 acquireread(struct rwlock *lk){
-    acquire(&lk->r);
-    lk->readers++;
-    if(lk->readers == 1){
-        acquire(&lk->g);
+    acquire(&lk->lk);
+    // Wait while there are writers (active or waiting)
+    while(lk->writers > 0 || lk->locked) {
+        sleep(lk, &lk->lk);
     }
-    release(&lk->r);
+    lk->readers++;
+    release(&lk->lk);
 }
 
 void releaseread(struct rwlock *lk){
-    acquire(&lk->r);
+    acquire(&lk->lk);
     lk->readers--;
     if(lk->readers == 0){
-        release(&lk->g);
+        // Wake up waiting writers
+        wakeup(lk);
     }
-    release(&lk->r);
+    release(&lk->lk);
 }
 
 void acquirewrite(struct rwlock *lk){
-    acquire(&lk->g);
+    acquire(&lk->lk);
+    lk->writers++;
+    // Wait while there are readers or another writer
+    while(lk->readers > 0 || lk->locked) {
+        sleep(lk, &lk->lk);
+    }
+    lk->locked = 1;
+    lk->pid = myproc()->pid;
+    release(&lk->lk);
 }
+
 void releasewrite(struct rwlock *lk){
-    release(&lk->g);
+    acquire(&lk->lk);
+    lk->locked = 0;
+    lk->writers--;
+    // Wake up all waiting readers and writers
+    wakeup(lk);
+    release(&lk->lk);
 }

@@ -11,112 +11,297 @@
 #include "rculist.h"
 #include "sleeplist.h"
 
+// ベンチマーク設定
+// 読み書き比率（簡単に変更可能）
+#define READ_RATIO  80
+#define WRITE_RATIO 20
+// lookup/mixedベンチマーク用の事前セットアップ要素数
+#define SETUP_ELEMENTS 10000
+
+// グローバルベンチマーク用リスト（kfork後も共有される）
+static struct rwlist rwlist_bench;
+static struct rculist rculist_bench;
+static struct sleeplist sleeplist_bench;
+
+// 初期化フラグ
+static int rwlist_initialized = 0;
+static int rculist_initialized = 0;
+static int sleeplist_initialized = 0;
+
+// セットアップ完了フラグ（lookup/mixed用）
+static int rwlist_setup_done = 0;
+static int rculist_setup_done = 0;
+static int sleeplist_setup_done = 0;
+
+// 初期化用ロック（競合対策）
+static struct spinlock init_lock;
+
+// 簡易乱数生成器（線形合同法）
+static uint rand_seed = 1;
+static uint
+simple_rand(void)
+{
+    rand_seed = rand_seed * 1103515245 + 12345;
+    return (rand_seed >> 16) & 0x7fff;
+}
+
+// カーネル起動時に一度だけ呼ばれる初期化関数
+void
+listbenchinit(void)
+{
+    initlock(&init_lock, "listbench_init");
+    
+    // 全リストを初期化
+    rwlist_init(&rwlist_bench, "rwlist_bench");
+    rculist_init(&rculist_bench, "rculist_bench");
+    sleeplist_init(&sleeplist_bench, "sleeplist_bench");
+    
+    rwlist_initialized = 1;
+    rculist_initialized = 1;
+    sleeplist_initialized = 1;
+}
+
+// ============================================
 // rwlist用ベンチマーク関数
+// ============================================
+
 uint64
 rwlist_bench_insert(struct rwlist *list, int cnt)
 {
     int i;
-    uint start, end;
-
-    start = ticks;
     for(i = 0; i < cnt; i++){
         rwlist_insert(list, i, i*10);
     }
-    end = ticks;
-    return end - start;
+    return 0;
 }
 
+// rwlist用セットアップ（lookup/mixed前に要素を投入）
+static void
+rwlist_bench_setup(struct rwlist *list)
+{
+    int i;
+    for(i = 0; i < SETUP_ELEMENTS; i++){
+        rwlist_insert(list, i, i*10);
+    }
+}
+
+// rwlist用lookupベンチマーク（read-only）
+uint64
+rwlist_bench_lookup(struct rwlist *list, int cnt)
+{
+    int i;
+    for(i = 0; i < cnt; i++){
+        int key = simple_rand() % SETUP_ELEMENTS;
+        rwlist_lookup(list, key);
+    }
+    return 0;
+}
+
+// rwlist用mixedベンチマーク（read/write混合）
+uint64
+rwlist_bench_mixed(struct rwlist *list, int cnt)
+{
+    int i;
+    int threshold = READ_RATIO;  // 0-99の範囲でthreshold未満ならread
+
+    for(i = 0; i < cnt; i++){
+        int r = simple_rand() % 100;
+        if(r < threshold) {
+            // 読み取り操作
+            int key = simple_rand() % SETUP_ELEMENTS;
+            rwlist_lookup(list, key);
+        } else {
+            // 書き込み操作（insert）
+            int key = SETUP_ELEMENTS + i;  // 新しいキーを追加
+            rwlist_insert(list, key, key*10);
+        }
+    }
+    return 0;
+}
+
+// ============================================
 // rculist用ベンチマーク関数
+// ============================================
+
 uint64
 rculist_bench_insert(struct rculist *list, int cnt)
 {
     int i;
-    uint start, end;
-
-    start = ticks;
     for(i = 0; i < cnt; i++){
         rculist_insert(list, i, i*10);
     }
-    end = ticks;
-    return end - start;
+    return 0;
 }
 
+// rculist用セットアップ
+static void
+rculist_bench_setup(struct rculist *list)
+{
+    int i;
+    for(i = 0; i < SETUP_ELEMENTS; i++){
+        rculist_insert(list, i, i*10);
+    }
+}
+
+// rculist用lookupベンチマーク（read-only）
+uint64
+rculist_bench_lookup(struct rculist *list, int cnt)
+{
+    int i;
+    for(i = 0; i < cnt; i++){
+        int key = simple_rand() % SETUP_ELEMENTS;
+        rculist_lookup(list, key);
+    }
+    return 0;
+}
+
+// rculist用mixedベンチマーク（read/write混合）
+uint64
+rculist_bench_mixed(struct rculist *list, int cnt)
+{
+    int i;
+    int threshold = READ_RATIO;
+
+    for(i = 0; i < cnt; i++){
+        int r = simple_rand() % 100;
+        if(r < threshold) {
+            int key = simple_rand() % SETUP_ELEMENTS;
+            rculist_lookup(list, key);
+        } else {
+            int key = SETUP_ELEMENTS + i;
+            rculist_insert(list, key, key*10);
+        }
+    }
+    return 0;
+}
+
+// ============================================
 // sleeplist用ベンチマーク関数
+// ============================================
+
 uint64
 sleeplist_bench_insert(struct sleeplist *list, int cnt)
 {
     int i;
-    uint start, end;
-
-    start = ticks;
     for(i = 0; i < cnt; i++){
         sleeplist_insert(list, i, i*10);
     }
-    end = ticks;
-    return end - start;
+    return 0;
 }
 
+// sleeplist用lookupベンチマーク（read-only）
+uint64
+sleeplist_bench_lookup(struct sleeplist *list, int cnt)
+{
+    int i;
+    for(i = 0; i < cnt; i++){
+        int key = simple_rand() % SETUP_ELEMENTS;
+        sleeplist_lookup(list, key);
+    }
+    return 0;
+}
+
+// sleeplist用mixedベンチマーク（read/write混合）
+uint64
+sleeplist_bench_mixed(struct sleeplist *list, int cnt)
+{
+    int i;
+    int threshold = READ_RATIO;
+
+    for(i = 0; i < cnt; i++){
+        int r = simple_rand() % 100;
+        if(r < threshold) {
+            int key = simple_rand() % SETUP_ELEMENTS;
+            sleeplist_lookup(list, key);
+        } else {
+            int key = SETUP_ELEMENTS + i;
+            sleeplist_insert(list, key, key*10);
+        }
+    }
+    return 0;
+}
+
+// ============================================
+// システムコール実装
+// ============================================
+
+// op: 0=insert, 1=lookup, 2=mixed
+// cnt: 操作回数
+// listtype: 0=rwlist, 1=rculist, 2=sleeplist
+// 注: マルチスレッド対応はユーザー空間でfork()を使用
 uint64
 sys_listbench(void)
 {
     int op, cnt, listtype;
-    static int rwlist_initialized = 0;
-    static int rculist_initialized = 0;
-    static int sleeplist_initialized = 0;
-    static struct rwlist rwlist_bench;
-    static struct rculist rculist_bench;
-    static struct sleeplist sleeplist_bench;
+    int need_setup = 0;
 
-    uint elapsed;
     argint(0, &op);
     argint(1, &cnt);
     argint(2, &listtype);
     
-    if(op < 0 || cnt < 0 || listtype < 0 || listtype > 2)
+    if(op < 0 || op > 2 || cnt < 0 || listtype < 0 || listtype > 2)
         return -1;
 
-    if(listtype == 0) {
-        // rwlistを使用
-        if(!rwlist_initialized){
-            rwlist_init(&rwlist_bench, "rwlist_bench");
-            rwlist_initialized = 1;
+    // lookup/mixed用のセットアップ（必要な場合のみ）
+    // フラグチェックのみをスピンロックで保護、実際のセットアップはロック外で実行
+    if(op == 1 || op == 2) {
+        acquire(&init_lock);
+        if(listtype == 0 && !rwlist_setup_done){
+            rwlist_setup_done = 1;
+            need_setup = 1;
+        } else if(listtype == 1 && !rculist_setup_done){
+            rculist_setup_done = 1;
+            need_setup = 1;
+        } else if(listtype == 2 && !sleeplist_setup_done){
+            sleeplist_setup_done = 1;
+            need_setup = 1;
         }
+        release(&init_lock);
 
-        switch(op){
-            case 0:
-                elapsed = rwlist_bench_insert(&rwlist_bench, cnt);
-                break;
-            default:
-                return -1;
-        }
-    } else if(listtype == 1) {
-        // rculistを使用
-        if(!rculist_initialized){
-            rculist_init(&rculist_bench, "rculist_bench");
-            rculist_initialized = 1;
-        }
-
-        switch(op){
-            case 0:
-                elapsed = rculist_bench_insert(&rculist_bench, cnt);
-                break;
-            default:
-                return -1;
-        }
-    } else if(listtype == 2) {
-        // sleeplistを使用
-        if(!sleeplist_initialized){
-            sleeplist_init(&sleeplist_bench, "sleeplist_bench");
-            sleeplist_initialized = 1;
-        }
-
-        switch(op){
-            case 0:
-                elapsed = sleeplist_bench_insert(&sleeplist_bench, cnt);
-                break;
-            default:
-                return -1;
+        // スピンロックを解放してからセットアップ実行
+        // 各リストの内部ロックで保護される
+        if(need_setup) {
+            if(listtype == 0){
+                rwlist_bench_setup(&rwlist_bench);
+            } else if(listtype == 1){
+                rculist_bench_setup(&rculist_bench);
+            } else if(listtype == 2){
+                // sleeplistはsleeplockを直接使用してセットアップ
+                acquiresleep(&sleeplist_bench.lock);
+                for(int i = 0; i < SETUP_ELEMENTS; i++){
+                    struct listnode *node = (struct listnode *)kalloc();
+                    if(node != 0) {
+                        node->key = i;
+                        node->value = i * 10;
+                        node->next = sleeplist_bench.head;
+                        sleeplist_bench.head = node;
+                    }
+                }
+                releasesleep(&sleeplist_bench.lock);
+            }
         }
     }
-    return elapsed;
+
+    // ベンチマーク実行
+    if(listtype == 0) {
+        switch(op){
+            case 0: rwlist_bench_insert(&rwlist_bench, cnt); break;
+            case 1: rwlist_bench_lookup(&rwlist_bench, cnt); break;
+            case 2: rwlist_bench_mixed(&rwlist_bench, cnt); break;
+        }
+    } else if(listtype == 1) {
+        switch(op){
+            case 0: rculist_bench_insert(&rculist_bench, cnt); break;
+            case 1: rculist_bench_lookup(&rculist_bench, cnt); break;
+            case 2: rculist_bench_mixed(&rculist_bench, cnt); break;
+        }
+    } else if(listtype == 2) {
+        switch(op){
+            case 0: sleeplist_bench_insert(&sleeplist_bench, cnt); break;
+            case 1: sleeplist_bench_lookup(&sleeplist_bench, cnt); break;
+            case 2: sleeplist_bench_mixed(&sleeplist_bench, cnt); break;
+        }
+    }
+
+    return 0;
 }

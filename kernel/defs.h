@@ -165,6 +165,16 @@ void            rculist_print(struct rculist*);
 // sleeplist.c
 void            sleeplist_init(struct sleeplist*, char*);
 int             sleeplist_insert(struct sleeplist*, int, int);
+int             sleeplist_lookup(struct sleeplist*, int);
+int             sleeplist_contains(struct sleeplist*, int);
+int             sleeplist_count(struct sleeplist*);
+int             sleeplist_remove(struct sleeplist*, int);
+int             sleeplist_update(struct sleeplist*, int, int);
+void            sleeplist_clear(struct sleeplist*);
+void            sleeplist_print(struct sleeplist*);
+
+// listbench.c
+void            listbenchinit(void);
 
 // string.c
 int             memcmp(const void*, const void*, uint);

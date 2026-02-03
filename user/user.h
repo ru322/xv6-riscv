@@ -24,7 +24,7 @@ int getpid(void);
 char* sys_sbrk(int,int);
 int pause(int);
 int uptime(void);
-int listbench(int, int, int);
+int listbench(int, int, int);  // op, cnt, listtype
 
 // ulib.c
 int stat(const char*, struct stat*);

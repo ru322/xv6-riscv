@@ -4,9 +4,9 @@
 // Long-term locks for processes
 struct rwlock {
   uint locked;       // Is the lock held?
-  struct spinlock r; // spinlock protecting this sleep lock
-  struct spinlock g;
+  struct spinlock lk; // spinlock protecting this rwlock
   uint readers;      
+  uint writers;      // Number of writers waiting or active
   
   // For debugging:
   char *name;        // Name of lock.

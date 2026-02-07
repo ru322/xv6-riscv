@@ -10,12 +10,17 @@ import re
 import subprocess
 from pathlib import Path
 
-# 日本語フォント対応（環境に応じて調整）
-matplotlib.rcParams['font.family'] = 'DejaVu Sans'
+# スタイルを先に適用してから日本語フォントを設定
 plt.style.use('seaborn-v0_8-whitegrid')
 
-# %% CSVファイルのパス
+# japanize_matplotlibはスタイル適用後にインポートする
+import japanize_matplotlib
+japanize_matplotlib.japanize()  # 明示的に日本語化を適用
+
+# %% CSVファイルのパスと出力先
 CSV_PATH = Path("listbench_results.csv")
+RESULT_DIR = Path("result")
+RESULT_DIR.mkdir(exist_ok=True)  # フォルダが存在しない場合は作成
 
 # %% listbench出力のパース関数
 def parse_listbench_output(output: str) -> list[dict]:
@@ -180,17 +185,17 @@ def plot_by_threads(df: pd.DataFrame, threads: int, figsize=(14, 4)):
 
 # %% スレッド数=1 のグラフ
 fig1 = plot_by_threads(df, threads=1)
-plt.savefig('listbench_threads1.png', dpi=150, bbox_inches='tight')
+plt.savefig(RESULT_DIR / 'listbench_threads1.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # %% スレッド数=2 のグラフ
 fig2 = plot_by_threads(df, threads=2)
-plt.savefig('listbench_threads2.png', dpi=150, bbox_inches='tight')
+plt.savefig(RESULT_DIR / 'listbench_threads2.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # %% スレッド数=4 のグラフ
 fig4 = plot_by_threads(df, threads=4)
-plt.savefig('listbench_threads4.png', dpi=150, bbox_inches='tight')
+plt.savefig(RESULT_DIR / 'listbench_threads4.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # %% 全スレッド数を1つの図にまとめる
@@ -244,7 +249,7 @@ def plot_all_threads(df: pd.DataFrame, figsize=(14, 10)):
 
 # %% 全スレッド数の比較グラフ
 fig_all = plot_all_threads(df)
-plt.savefig('listbench_all_threads.png', dpi=150, bbox_inches='tight')
+plt.savefig(RESULT_DIR / 'listbench_all_threads.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # %% リストタイプ別のスレッドスケーリング比較
@@ -293,7 +298,7 @@ def plot_thread_scaling(df: pd.DataFrame, cnt: int = None, figsize=(14, 4)):
 # %% スレッドスケーリング比較グラフ
 max_cnt = df['cnt'].max()
 fig_scaling = plot_thread_scaling(df, cnt=max_cnt)
-plt.savefig('listbench_thread_scaling.png', dpi=150, bbox_inches='tight')
+plt.savefig(RESULT_DIR / 'listbench_thread_scaling.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # %% 統計サマリー
@@ -303,5 +308,5 @@ print(summary.to_string())
 
 # %% CSVデータの再出力（整形済み）
 df_sorted = df.sort_values(['threads', 'op', 'listtype', 'cnt'])
-df_sorted.to_csv('listbench_results_sorted.csv', index=False)
+df_sorted.to_csv(RESULT_DIR / 'listbench_results_sorted.csv', index=False)
 print(f"\n整形済みデータを listbench_results_sorted.csv に保存しました")

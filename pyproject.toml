@@ -3,7 +3,7 @@ name = "xv6-riscv"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 dependencies = [
     "ipykernel>=7.1.0",
     "japanize-matplotlib>=1.1.3",

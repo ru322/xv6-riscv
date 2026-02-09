@@ -139,6 +139,7 @@ rculist_remove(struct rculist *list, int key)
 
 // キーの値を更新 (書き込みロック必要)
 // 成功時は0、キーが存在しない場合は-1を返す
+//現状の実装ではrcuとして機能していない
 int
 rculist_update(struct rculist *list, int key, int newvalue)
 {

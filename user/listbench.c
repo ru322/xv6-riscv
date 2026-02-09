@@ -7,7 +7,7 @@
 #define DEFAULT_THREADS 4
 
 // リストタイプ名
-static char *listtype_names[] = {"rwlist", "rculist", "sleeplist"};
+static char *listtype_names[] = {"rwlist", "rculist", "sleeplist", "spinlist"};
 // 操作タイプ名
 static char *op_names[] = {"insert", "lookup", "mixed"};
 
@@ -102,14 +102,14 @@ main(int argc, char *argv[])
   printf("=== List Benchmark ===");
   printf("\nParameters: cnt=%d, threads=%d\n", cnt, nthreads);
   printf("Operations: 0=insert, 1=lookup(read-only), 2=mixed(80%%read/20%%write)\n");
-  printf("List types: 0=rwlist, 1=rculist, 2=sleeplist\n\n");
+  printf("List types: 0=rwlist, 1=rculist, 2=sleeplist, 3=spinlist\n\n");
 
   if(op >= 0 && listtype >= 0) {
     // 指定されたベンチマークのみ実行
     run_benchmark(op, cnt, listtype, nthreads);
   } else if(op >= 0) {
     // 指定された操作を全リストタイプで実行
-    for(int lt = 0; lt < 3; lt++) {
+    for(int lt = 0; lt < 4; lt++) {
       run_benchmark(op, cnt, lt, nthreads);
     }
   } else if(listtype >= 0) {
@@ -120,7 +120,7 @@ main(int argc, char *argv[])
   } else {
     // 全ベンチマーク実行（指定されたスレッド数で）
     printf("--- Benchmarks (threads=%d) ---\n", nthreads);
-    for(int lt = 0; lt < 3; lt++) {
+    for(int lt = 0; lt < 4; lt++) {
       for(int o = 0; o < 3; o++) {
         run_benchmark(o, cnt, lt, nthreads);
       }

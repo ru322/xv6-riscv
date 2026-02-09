@@ -10,6 +10,7 @@
 #include "rwlist.h"
 #include "rculist.h"
 #include "sleeplist.h"
+#include "spinlist.h"
 
 // ベンチマーク設定
 // 読み書き比率（簡単に変更可能）
@@ -22,16 +23,19 @@
 static struct rwlist rwlist_bench;
 static struct rculist rculist_bench;
 static struct sleeplist sleeplist_bench;
+static struct spinlist spinlist_bench;
 
 // 初期化フラグ
 static int rwlist_initialized = 0;
 static int rculist_initialized = 0;
 static int sleeplist_initialized = 0;
+static int spinlist_initialized = 0;
 
 // セットアップ完了フラグ（lookup/mixed用）
 static int rwlist_setup_done = 0;
 static int rculist_setup_done = 0;
 static int sleeplist_setup_done = 0;
+static int spinlist_setup_done = 0;
 
 // 初期化用ロック（競合対策）
 static struct spinlock init_lock;
@@ -56,10 +60,12 @@ listbenchinit(void)
     rwlist_init(&rwlist_bench, "rwlist_bench");
     rculist_init(&rculist_bench, "rculist_bench");
     sleeplist_init(&sleeplist_bench, "sleeplist_bench");
+    spinlist_init(&spinlist_bench, "spinlist_bench");
     
     rwlist_initialized = 1;
     rculist_initialized = 1;
     sleeplist_initialized = 1;
+    spinlist_initialized = 1;
 }
 
 // ============================================
@@ -223,6 +229,62 @@ sleeplist_bench_mixed(struct sleeplist *list, int cnt)
 }
 
 // ============================================
+// spinlist用ベンチマーク関数
+// ============================================
+
+uint64
+spinlist_bench_insert(struct spinlist *list, int cnt)
+{
+    int i;
+    for(i = 0; i < cnt; i++){
+        spinlist_insert(list, i, i*10);
+    }
+    return 0;
+}
+
+// spinlist用セットアップ
+static void
+spinlist_bench_setup(struct spinlist *list)
+{
+    int i;
+    for(i = 0; i < SETUP_ELEMENTS; i++){
+        spinlist_insert(list, i, i*10);
+    }
+}
+
+// spinlist用lookupベンチマーク（read-only）
+uint64
+spinlist_bench_lookup(struct spinlist *list, int cnt)
+{
+    int i;
+    for(i = 0; i < cnt; i++){
+        int key = simple_rand() % SETUP_ELEMENTS;
+        spinlist_lookup(list, key);
+    }
+    return 0;
+}
+
+// spinlist用mixedベンチマーク（read/write混合）
+uint64
+spinlist_bench_mixed(struct spinlist *list, int cnt)
+{
+    int i;
+    int threshold = READ_RATIO;
+
+    for(i = 0; i < cnt; i++){
+        int r = simple_rand() % 100;
+        if(r < threshold) {
+            int key = simple_rand() % SETUP_ELEMENTS;
+            spinlist_lookup(list, key);
+        } else {
+            int key = SETUP_ELEMENTS + i;
+            spinlist_insert(list, key, key*10);
+        }
+    }
+    return 0;
+}
+
+// ============================================
 // システムコール実装
 // ============================================
 
@@ -240,7 +302,7 @@ sys_listbench(void)
     argint(1, &cnt);
     argint(2, &listtype);
     
-    if(op < 0 || op > 2 || cnt < 0 || listtype < 0 || listtype > 2)
+    if(op < 0 || op > 2 || cnt < 0 || listtype < 0 || listtype > 3)
         return -1;
 
     // lookup/mixed用のセットアップ（必要な場合のみ）
@@ -255,6 +317,9 @@ sys_listbench(void)
             need_setup = 1;
         } else if(listtype == 2 && !sleeplist_setup_done){
             sleeplist_setup_done = 1;
+            need_setup = 1;
+        } else if(listtype == 3 && !spinlist_setup_done){
+            spinlist_setup_done = 1;
             need_setup = 1;
         }
         release(&init_lock);
@@ -279,6 +344,8 @@ sys_listbench(void)
                     }
                 }
                 releasesleep(&sleeplist_bench.lock);
+            } else if(listtype == 3){
+                spinlist_bench_setup(&spinlist_bench);
             }
         }
     }
@@ -301,6 +368,12 @@ sys_listbench(void)
             case 0: sleeplist_bench_insert(&sleeplist_bench, cnt); break;
             case 1: sleeplist_bench_lookup(&sleeplist_bench, cnt); break;
             case 2: sleeplist_bench_mixed(&sleeplist_bench, cnt); break;
+        }
+    } else if(listtype == 3) {
+        switch(op){
+            case 0: spinlist_bench_insert(&spinlist_bench, cnt); break;
+            case 1: spinlist_bench_lookup(&spinlist_bench, cnt); break;
+            case 2: spinlist_bench_mixed(&spinlist_bench, cnt); break;
         }
     }
 

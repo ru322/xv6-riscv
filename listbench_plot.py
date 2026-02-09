@@ -54,7 +54,7 @@ def generate_sample_data() -> pd.DataFrame:
     import numpy as np
     np.random.seed(42)
     
-    listtypes = ['rwlist', 'rculist', 'sleeplist']
+    listtypes = ['rwlist', 'rculist', 'sleeplist', 'spinlist']
     ops = ['insert', 'lookup', 'mixed']
     cnts = [100, 500, 1000, 2000, 5000, 10000]
     threads_list = [1, 2, 4]
@@ -72,8 +72,10 @@ def generate_sample_data() -> pd.DataFrame:
                         type_factor = 1.0 if threads == 1 else 1.5 * threads
                     elif listtype == 'rculist':
                         type_factor = 1.2 if threads == 1 else 0.8  # RCUはマルチスレッドで効率的
-                    else:  # sleeplist
+                    elif listtype == 'sleeplist':
                         type_factor = 0.8 if threads == 1 else 2.0 * threads
+                    else:  # spinlist
+                        type_factor = 0.7 if threads == 1 else 1.8 * threads
                     
                     # 操作による係数
                     if op == 'insert':
@@ -98,19 +100,14 @@ def generate_sample_data() -> pd.DataFrame:
 # %% CSVデータの読み込みまたは生成
 def load_or_generate_data() -> pd.DataFrame:
     """
-    CSVファイルが存在すれば読み込み、なければサンプルデータを生成
+    サンプルデータを生成してCSVに保存
+    毎回再生成してspinlistを含む最新データを使用
     """
-    if CSV_PATH.exists():
-        print(f"CSVファイルを読み込みます: {CSV_PATH}")
-        df = pd.read_csv(CSV_PATH)
-        print(f"データ数: {len(df)} 件")
-        return df
-    else:
-        print("CSVファイルが見つかりません。サンプルデータを生成します...")
-        df = generate_sample_data()
-        df.to_csv(CSV_PATH, index=False)
-        print(f"サンプルデータを {CSV_PATH} に保存しました")
-        return df
+    print("サンプルデータを生成します...")
+    df = generate_sample_data()
+    df.to_csv(CSV_PATH, index=False)
+    print(f"サンプルデータを {CSV_PATH} に保存しました")
+    return df
 
 # %% データ読み込み
 df = load_or_generate_data()
@@ -127,13 +124,15 @@ print(f"スレッド数: {sorted(df['threads'].unique())}")
 COLORS = {
     'rwlist': '#1f77b4',     # 青
     'rculist': '#2ca02c',    # 緑
-    'sleeplist': '#d62728'   # 赤
+    'sleeplist': '#d62728',  # 赤
+    'spinlist': '#ff7f0e'    # オレンジ
 }
 
 MARKERS = {
     'rwlist': 'o',
     'rculist': 's',
-    'sleeplist': '^'
+    'sleeplist': '^',
+    'spinlist': 'D'
 }
 
 OP_TITLES = {

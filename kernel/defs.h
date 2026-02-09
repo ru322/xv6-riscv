@@ -11,6 +11,7 @@ struct rwlock;
 struct rwlist;
 struct rculist;
 struct sleeplist;
+struct spinlist;
 struct stat;
 struct superblock;
 extern uint64 rcu_gp_ctr;
@@ -176,6 +177,17 @@ int             sleeplist_remove(struct sleeplist*, int);
 int             sleeplist_update(struct sleeplist*, int, int);
 void            sleeplist_clear(struct sleeplist*);
 void            sleeplist_print(struct sleeplist*);
+
+// spinlist.c
+void            spinlist_init(struct spinlist*, char*);
+int             spinlist_insert(struct spinlist*, int, int);
+int             spinlist_lookup(struct spinlist*, int);
+int             spinlist_contains(struct spinlist*, int);
+int             spinlist_count(struct spinlist*);
+int             spinlist_remove(struct spinlist*, int);
+int             spinlist_update(struct spinlist*, int, int);
+void            spinlist_clear(struct spinlist*);
+void            spinlist_print(struct spinlist*);
 
 // listbench.c
 void            listbenchinit(void);
